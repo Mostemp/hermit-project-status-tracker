@@ -1032,11 +1032,64 @@
           { name: "Feasibility Participation Concluded", owner: "Hermit Directorate", status: "Complete", pct: 100, due: "2025-07-17" },
           { name: "Monitoring for Construction Window", owner: "Strategy Desk", status: "Approved", pct: 100, due: "Standing" }
         ]
+      },
+      {
+        id: "SILO-FOOD-INDUSTRIES",
+        name: "Silo Food Industries (SFI)",
+        shortName: "Silo Food Industries",
+        client: "Silo Food Industries",
+        category: "C&I Solar",
+        type: "C&I Solar PV",
+        lead: "Eng. Mukabeta / Hermit Team",
+        priority: "Medium",
+        health: "HEALTHY",
+        completion: 25,
+        estHours: 480,
+        actualHours: 120,
+        startDate: "2026-10-01",
+        targetDate: "2027-03-31",
+        description: "Commercial & industrial solar feasibility assessment across Silo Food Industries depots, including ZESA load profile analysis and feasibility budget.",
+        keyRisks: [
+          "Pending ZESA team download of Silo load profiles.",
+          "Site visits to SFI depots required before final feasibility budget."
+        ],
+        tasks: [
+          { name: "Initial engagement meeting with Eng. Mukabeta", owner: "Eng. Mukabeta", status: "Complete", pct: 100, due: "2026-10-15" },
+          { name: "Request for information from SFI", owner: "Hermit Team", status: "In Progress", pct: 50, due: "2026-11-30" },
+          { name: "Site Visit to SFI depots", owner: "Technical Team", status: "Not Started", pct: 0, due: "2026-12-20" },
+          { name: "Gather Silo info & ZESA load profiles", owner: "ZESA Team", status: "Not Started", pct: 0, due: "2027-01-15" },
+          { name: "Prepare SFI site report", owner: "Hermit Team", status: "Not Started", pct: 0, due: "2027-01-31" },
+          { name: "Prepare feasibility study budget for SFI", owner: "Finance Desk", status: "Not Started", pct: 0, due: "2027-02-15" }
+        ]
+      },
+      {
+        id: "BOTSWANA-WUC-BID",
+        name: "Botswana WUC Bid",
+        shortName: "Botswana WUC Bid",
+        client: "Water Utilities Corporation (Botswana)",
+        category: "Water & Solar Infrastructure",
+        type: "Utility Bid",
+        lead: "Eng G. Makunike / Hermit Team",
+        priority: "High",
+        health: "HEALTHY",
+        completion: 100,
+        estHours: 320,
+        actualHours: 320,
+        startDate: "2026-10-15",
+        targetDate: "2026-12-03",
+        description: "Preparation and submission of tender/bid documentation for Botswana Water Utilities Corporation (WUC) solar & water infrastructure opportunity.",
+        keyRisks: [],
+        tasks: [
+          { name: "Initial engagement meeting & documents compilation", owner: "Eng G. Makunike", status: "Complete", pct: 100, due: "2026-11-05" },
+          { name: "Prepare bid contestation documents", owner: "Hermit Bid Team", status: "Complete", pct: 100, due: "2026-11-20" },
+          { name: "25 Nov 2026 finalization session", owner: "Eng G. Makunike", status: "Complete", pct: 100, due: "2026-11-25" },
+          { name: "Submit documents before 3 Dec 1000hrs", owner: "Hermit Bid Team", status: "Complete", pct: 100, due: "2026-12-03" }
+        ]
       }
     ];
 
     // --- State Persistence via localStorage ---
-    const STORAGE_KEY = "HERMIT_PORTFOLIO_DATA_V1";
+    const STORAGE_KEY = "HERMIT_PORTFOLIO_DATA_V2";
     let PORTFOLIO_DATA = [];
 
 
