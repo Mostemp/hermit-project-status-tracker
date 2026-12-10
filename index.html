@@ -3822,144 +3822,119 @@ const XLSX_TEMPLATE_PARTS = {
 
     // --- NATIVE XLSX EXPORT WITH EMBEDDED GRADIENT DATA BARS ---
     function exportExcelXLSX() {
-      // Decode base template files
       const zipFiles = {};
       const encoder = new TextEncoder();
 
+      function escXml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&apos;");
+      }
+
+      function dateToExcelSerial(dateStr) {
+        if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return "";
+        const parts = dateStr.split("-").map(Number);
+        const utc = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+        const epoch = Date.UTC(1899, 11, 30);
+        return Math.round((utc - epoch) / 86400000);
+      }
+
       for (const [filename, data] of Object.entries(XLSX_TEMPLATE_PARTS)) {
         if (filename === 'xl/worksheets/sheet1.xml') {
-          // Dynamic sheet XML
           let sheetXml = data;
 
-          // Mapping of project names and task names to row indices in the Excel template
-          const rowMap = [
-            { row: 7, isProject: true, title: "TD Energy FSPV" },
-            { row: 8, isProject: false, title: "Client Engagement" },
-            { row: 9, isProject: false, title: "Site Assessment" },
-            { row: 10, isProject: false, title: "Feasibility Study" },
-            { row: 11, isProject: false, title: "Stakeholder Mapping" },
-            { row: 12, isProject: false, title: "Proposal Development" },
-            { row: 13, isProject: false, title: "Proposal Submission & Approval" },
-            { row: 14, isProject: false, title: "Project Implementation" },
+          // Extract everything before <row r="7" (keeps title, headers, cols, sheetViews)
+          const row7Idx = sheetXml.indexOf('<row r="7"');
+          const sheetDataEndIdx = sheetXml.indexOf('</sheetData>');
+          if (row7Idx !== -1 && sheetDataEndIdx !== -1) {
+            const prefix = sheetXml.slice(0, row7Idx);
+            let suffix = sheetXml.slice(sheetDataEndIdx);
 
-            { row: 15, isProject: true, title: "Ecobank & Net Metering" },
-            { row: 16, isProject: false, title: "Client Engagement" },
-            { row: 17, isProject: false, title: "Site Assessment" },
-            { row: 18, isProject: false, title: "Feasibility Study" },
-            { row: 19, isProject: false, title: "Stakeholder Mapping" },
-            { row: 20, isProject: false, title: "Proposal Development" },
-            { row: 21, isProject: false, title: "Proposal Submission & Approval" },
-            { row: 22, isProject: false, title: "Project Implementation" },
+            let rowsXml = "";
+            let r = 7;
 
-            { row: 23, isProject: true, title: "BESS Energy HUB" },
-            { row: 24, isProject: false, title: "Client Engagement" },
-            { row: 25, isProject: false, title: "Site Assessment" },
-            { row: 26, isProject: false, title: "Feasibility Study" },
-            { row: 27, isProject: false, title: "Stakeholder Mapping" },
-            { row: 28, isProject: false, title: "Proposal Development" },
-            { row: 29, isProject: false, title: "Proposal Submission & Approval" },
-            { row: 30, isProject: false, title: "Project Implementation" },
+            PORTFOLIO_DATA.forEach(p => {
+              const pPct = (Number(p.completion) || 0) / 100;
+              const pStart = dateToExcelSerial(p.startDate);
+              const pEnd = dateToExcelSerial(p.targetDate);
+              const pHealth = p.health || "HEALTHY";
+              const pPriority = p.priority || "Medium";
+              const pName = p.name || p.shortName || p.id;
+              const pLead = p.lead || "";
+              const pHours = Number(p.estHours) || 0;
 
-            { row: 31, isProject: true, title: "Hermit BUI Coporation" },
-            { row: 32, isProject: false, title: "Strategic Preparation" },
-            { row: 33, isProject: false, title: "Initial Engagement" },
-            { row: 34, isProject: false, title: "Proposal Development" },
-            { row: 35, isProject: false, title: "Formalization" },
-            { row: 36, isProject: false, title: "Launch & Implementation" },
-            { row: 37, isProject: false, title: "Review & Expansion" },
-            { row: 38, isProject: false, title: "Project Implementation" },
+              // Project Header Row (styled like row 7)
+              rowsXml += `<row r="${r}" spans="1:13" ht="20" customHeight="1">` +
+                `<c r="A${r}" s="14" t="inlineStr"><is><t>${escXml(pHealth)}</t></is></c>` +
+                `<c r="B${r}" s="15" t="inlineStr"><is><t>${escXml(pPriority)}</t></is></c>` +
+                `<c r="C${r}" s="16" t="inlineStr"><is><t>${escXml(pName)}</t></is></c>` +
+                `<c r="D${r}" s="16" t="inlineStr"><is><t>${escXml(pLead)}</t></is></c>` +
+                `<c r="E${r}" s="16" t="inlineStr"><is><t>${escXml(p.category || "")}</t></is></c>` +
+                (pStart ? `<c r="F${r}" s="17"><v>${pStart}</v></c>` : `<c r="F${r}" s="17"/>`) +
+                (pEnd ? `<c r="G${r}" s="17"><v>${pEnd}</v></c>` : `<c r="G${r}" s="17"/>`) +
+                `<c r="H${r}" s="18"/>` +
+                `<c r="I${r}" s="18"/>` +
+                `<c r="J${r}" s="19"/>` +
+                `<c r="K${r}" s="20"><v>${pPct}</v></c>` +
+                `<c r="L${r}" s="21"/>` +
+                `<c r="M${r}" s="22"><v>${pHours}</v></c>` +
+                `</row>`;
+              r++;
 
-            { row: 39, isProject: true, title: "Osborne Dam FSPV" },
-            { row: 40, isProject: false, title: "Client Engagement" },
-            { row: 41, isProject: false, title: "Site Assessment" },
-            { row: 42, isProject: false, title: "Feasibility Study" },
-            { row: 43, isProject: false, title: "Stakeholder Mapping" },
-            { row: 44, isProject: false, title: "Proposal Development" },
-            { row: 45, isProject: false, title: "Proposal Submission & Approval" },
-            { row: 46, isProject: false, title: "Project Implementation" },
+              // Task Rows (styled like row 8)
+              if (Array.isArray(p.tasks)) {
+                p.tasks.forEach(t => {
+                  const tPct = (Number(t.pct) || 0) / 100;
+                  const tDue = dateToExcelSerial(t.due);
+                  rowsXml += `<row r="${r}" spans="1:13" ht="18" customHeight="1">` +
+                    `<c r="A${r}" s="23" t="inlineStr"><is><t>${escXml(t.status || "Not Started")}</t></is></c>` +
+                    `<c r="B${r}" s="24"/>` +
+                    `<c r="C${r}" s="25" t="inlineStr"><is><t>${escXml(t.name || "")}</t></is></c>` +
+                    `<c r="D${r}" s="25" t="inlineStr"><is><t>${escXml(t.owner || "")}</t></is></c>` +
+                    `<c r="E${r}" s="25"/>` +
+                    `<c r="F${r}" s="26"/>` +
+                    (tDue ? `<c r="G${r}" s="26"><v>${tDue}</v></c>` : `<c r="G${r}" s="26"/>`) +
+                    `<c r="H${r}" s="27"/>` +
+                    `<c r="I${r}" s="27"/>` +
+                    `<c r="J${r}" s="28"/>` +
+                    `<c r="K${r}" s="29"><v>${tPct}</v></c>` +
+                    `<c r="L${r}" s="30"/>` +
+                    `<c r="M${r}" s="31"/>` +
+                    `</row>`;
+                  r++;
+                });
+              }
 
-            { row: 47, isProject: true, title: "National Energy Compact" },
-            { row: 48, isProject: false, title: "Strategic Planning & Alignment" },
-            { row: 49, isProject: false, title: "Commitment Design" },
-            { row: 50, isProject: false, title: "Documentation & Submission" },
-            { row: 51, isProject: false, title: "Implementation & Monitoring" },
+              // Blank separator row between projects
+              rowsXml += `<row r="${r}" spans="1:13" ht="10" customHeight="1"/>`;
+              r++;
+            });
 
-            { row: 55, isProject: true, title: "Media Monitoring" },
-            { row: 56, isProject: false, title: "Strategic Content Planning" },
-            { row: 57, isProject: false, title: "Build Digital Infrastructure" },
-            { row: 58, isProject: false, title: "Content Creation & Workflow" },
-            { row: 59, isProject: false, title: "Publishing on Social Media" },
-            { row: 60, isProject: false, title: "Publishing in Traditional Media" },
-            { row: 61, isProject: false, title: "Compliance & Branding" },
-            { row: 62, isProject: false, title: "Feedback & Growth" }
-          ];
+            const lastRow = Math.max(7, r - 1);
+            // Update conditionalFormatting sqref to cover all K7:K{lastRow}
+            suffix = suffix.replace(/sqref="K7:K\d+"/g, `sqref="K7:K${lastRow}"`);
+            // Update dimension ref if present
+            const updatedPrefix = prefix.replace(/<dimension ref="A1:[A-Z]+\d+"\/>/, `<dimension ref="A1:M${lastRow}"/>`);
 
-          // Shared strings ID lookup for status dropdown styling
-          const statusStringIds = {
-            "In Progress": 21,
-            "Complete": 23,
-            "Needs Review": 26,
-            "Not Started": 30,
-            "On Hold": 34,
-            "Overdue": 35,
-            "Approved": 48
-          };
-
-          // Find live project and task values and inject into sheetXml
-          PORTFOLIO_DATA.forEach(p => {
-            const pName = (p.shortName || p.name || "").trim().toLowerCase();
-
-            // Match project row
-            const pTarget = rowMap.find(item => item.isProject && pName.includes(item.title.toLowerCase().trim()));
-            if (pTarget) {
-              const r = pTarget.row;
-              const pctVal = (Number(p.completion) || 0) / 100;
-              // Update Project K cell (Percentage)
-              const kRegex = new RegExp('(<c r="K' + r + '"[^>]*>)(?:<f>.*?</f>)?(?:<v>.*?</v>)?(</c>)');
-              sheetXml = sheetXml.replace(kRegex, '$1<v>' + pctVal + '</v>$2');
-            }
-
-            // Match task rows
-            if (p.tasks && p.tasks.length > 0) {
-              p.tasks.forEach(t => {
-                const tName = (t.name || "").trim().toLowerCase();
-                const tTarget = rowMap.find(item => !item.isProject && tName.includes(item.title.toLowerCase().trim()));
-                if (tTarget) {
-                  const r = tTarget.row;
-                  const taskPct = (Number(t.pct) || 0) / 100;
-
-                  // Update Task K cell (Percentage)
-                  const kRegex = new RegExp('(<c r="K' + r + '"[^>]*>)(?:<v>.*?</v>)?(</c>)');
-                  sheetXml = sheetXml.replace(kRegex, '$1<v>' + taskPct + '</v>$2');
-
-                  // Update Task B cell (Status) if matched
-                  if (t.status && statusStringIds[t.status] !== undefined) {
-                    const strId = statusStringIds[t.status];
-                    const bRegex = new RegExp('(<c r="B' + r + '"[^>]*t="s"[^>]*>)(?:<v>.*?</v>)?(</c>)');
-                    if (bRegex.test(sheetXml)) {
-                      sheetXml = sheetXml.replace(bRegex, '$1<v>' + strId + '</v>$2');
-                    }
-                  }
-                }
-              });
-            }
-          });
-
+            sheetXml = updatedPrefix + rowsXml + suffix;
+          }
           zipFiles[filename] = encoder.encode(sheetXml);
         } else {
-          zipFiles[filename] = base64ToUint8(data);
+          zipFiles[filename] = encoder.encode(data);
         }
       }
 
-      // Pack into valid XLSX file
-      const blob = buildZipSync(zipFiles);
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.setAttribute("href", url);
-      link.setAttribute("download", "Hermit_Projects_Status_Tracker.xlsx");
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      const zipBlob = buildZipBlob(zipFiles);
+      const url = URL.createObjectURL(zipBlob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Hermit_Projects_Tracking_${new Date().toISOString().split('T')[0]}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
       URL.revokeObjectURL(url);
     }
 
