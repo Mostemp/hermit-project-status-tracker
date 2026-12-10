@@ -3842,9 +3842,17 @@ const XLSX_TEMPLATE_PARTS = {
         return Math.round((utc - epoch) / 86400000);
       }
 
+      const decoder = new TextDecoder();
+      function b64ToBytes(b64) {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+      }
+
       for (const [filename, data] of Object.entries(XLSX_TEMPLATE_PARTS)) {
         if (filename === 'xl/worksheets/sheet1.xml') {
-          let sheetXml = data;
+          let sheetXml = decoder.decode(b64ToBytes(data));
 
           // Extract everything before <row r="7" (keeps title, headers, cols, sheetViews)
           const row7Idx = sheetXml.indexOf('<row r="7"');
@@ -3923,7 +3931,7 @@ const XLSX_TEMPLATE_PARTS = {
           }
           zipFiles[filename] = encoder.encode(sheetXml);
         } else {
-          zipFiles[filename] = encoder.encode(data);
+          zipFiles[filename] = b64ToBytes(data);
         }
       }
 
