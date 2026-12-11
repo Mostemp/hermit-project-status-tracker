@@ -3879,21 +3879,21 @@ const XLSX_TEMPLATE_PARTS = {
               const pLead = p.lead || "";
               const pHours = Number(p.estHours) || 0;
 
-              // Project Header Row (styled like row 7)
+              // Project Header Row: A=Status, B=Priority, C=Project Title, D=Description, E=Owner, F=Start, G=End, H=Days, I=Deliverable, J=%Complete, K=FixedCost, L=EstHours
               rowsXml += `<row r="${r}" spans="1:13" ht="20" customHeight="1">` +
                 `<c r="A${r}" s="14" t="inlineStr"><is><t>${escXml(pHealth)}</t></is></c>` +
                 `<c r="B${r}" s="15" t="inlineStr"><is><t>${escXml(pPriority)}</t></is></c>` +
                 `<c r="C${r}" s="16" t="inlineStr"><is><t>${escXml(pName)}</t></is></c>` +
-                `<c r="D${r}" s="16" t="inlineStr"><is><t>${escXml(pLead)}</t></is></c>` +
-                `<c r="E${r}" s="16" t="inlineStr"><is><t>${escXml(p.category || "")}</t></is></c>` +
-                (pStart ? `<c r="F${r}" s="17"><v>${pStart}</v></c>` : `<c r="F${r}" s="17"/>`) +
-                (pEnd ? `<c r="G${r}" s="17"><v>${pEnd}</v></c>` : `<c r="G${r}" s="17"/>`) +
+                `<c r="D${r}" s="16" t="inlineStr"><is><t>${escXml(p.category || "")}</t></is></c>` +
+                `<c r="E${r}" s="16" t="inlineStr"><is><t>${escXml(pLead)}</t></is></c>` +
+                `<c r="F${r}" s="17" t="inlineStr"><is><t>${escXml(p.startDate || "")}</t></is></c>` +
+                `<c r="G${r}" s="17" t="inlineStr"><is><t>${escXml(p.targetDate || "")}</t></is></c>` +
                 `<c r="H${r}" s="18"/>` +
                 `<c r="I${r}" s="18"/>` +
-                `<c r="J${r}" s="19"/>` +
-                `<c r="K${r}" s="20"><v>${pPct}</v></c>` +
-                `<c r="L${r}" s="21"/>` +
-                `<c r="M${r}" s="22"><v>${pHours}</v></c>` +
+                `<c r="J${r}" s="20"><v>${pPct}</v></c>` +
+                `<c r="K${r}" s="21"/>` +
+                `<c r="L${r}" s="22"><v>${pHours}</v></c>` +
+                `<c r="M${r}" s="22"/>` +
                 `</row>`;
               r++;
 
@@ -3906,15 +3906,15 @@ const XLSX_TEMPLATE_PARTS = {
                     `<c r="A${r}" s="23" t="inlineStr"><is><t>${escXml(t.status || "Not Started")}</t></is></c>` +
                     `<c r="B${r}" s="24"/>` +
                     `<c r="C${r}" s="25" t="inlineStr"><is><t>${escXml(t.name || "")}</t></is></c>` +
-                    `<c r="D${r}" s="25" t="inlineStr"><is><t>${escXml(t.owner || "")}</t></is></c>` +
-                    `<c r="E${r}" s="25"/>` +
+                    `<c r="D${r}" s="25"/>` +
+                    `<c r="E${r}" s="25" t="inlineStr"><is><t>${escXml(t.owner || "")}</t></is></c>` +
                     `<c r="F${r}" s="26"/>` +
-                    (tDue ? `<c r="G${r}" s="26"><v>${tDue}</v></c>` : `<c r="G${r}" s="26"/>`) +
+                    `<c r="G${r}" s="26" t="inlineStr"><is><t>${escXml(t.due || "")}</t></is></c>` +
                     `<c r="H${r}" s="27"/>` +
                     `<c r="I${r}" s="27"/>` +
-                    `<c r="J${r}" s="28"/>` +
-                    `<c r="K${r}" s="29"><v>${tPct}</v></c>` +
-                    `<c r="L${r}" s="30"/>` +
+                    `<c r="J${r}" s="29"><v>${tPct}</v></c>` +
+                    `<c r="K${r}" s="30"/>` +
+                    `<c r="L${r}" s="31"/>` +
                     `<c r="M${r}" s="31"/>` +
                     `</row>`;
                   r++;
@@ -3928,7 +3928,7 @@ const XLSX_TEMPLATE_PARTS = {
 
             const lastRow = Math.max(7, r - 1);
             // Update conditionalFormatting sqref to cover all K7:K{lastRow}
-            suffix = suffix.replace(/sqref="K7:K\d+"/g, `sqref="K7:K${lastRow}"`);
+            suffix = suffix.replace(/sqref="J7:J\d+"/g, `sqref="J7:J${lastRow}"`);
             // Update dimension ref if present
             const updatedPrefix = prefix.replace(/<dimension ref="A1:[A-Z]+\d+"\/>/, `<dimension ref="A1:M${lastRow}"/>`);
 
