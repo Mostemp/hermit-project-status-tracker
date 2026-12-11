@@ -3843,11 +3843,16 @@ const XLSX_TEMPLATE_PARTS = {
       }
 
       const decoder = new TextDecoder();
-      function b64ToBytes(b64) {
-        const bin = atob(b64);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        return bytes;
+      function b64ToBytes(str) {
+        try {
+          const clean = String(str).replace(/\s+/g, '');
+          const bin = atob(clean);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          return bytes;
+        } catch (e) {
+          return encoder.encode(str);
+        }
       }
 
       for (const [filename, data] of Object.entries(XLSX_TEMPLATE_PARTS)) {
