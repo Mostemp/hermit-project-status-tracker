@@ -3828,6 +3828,7 @@ const XLSX_TEMPLATE_PARTS = {
     function exportExcelXLSX() {
       const zipFiles = {};
       const encoder = new TextEncoder();
+      const decoder = new TextDecoder();
 
       function escXml(str) {
         return String(str ?? "")
@@ -3838,15 +3839,6 @@ const XLSX_TEMPLATE_PARTS = {
           .replace(/'/g, "&apos;");
       }
 
-      function dateToExcelSerial(dateStr) {
-        if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return "";
-        const parts = dateStr.split("-").map(Number);
-        const utc = Date.UTC(parts[0], parts[1] - 1, parts[2]);
-        const epoch = Date.UTC(1899, 11, 30);
-        return Math.round((utc - epoch) / 86400000);
-      }
-
-      const decoder = new TextDecoder();
       function b64ToBytes(str) {
         try {
           const clean = String(str).replace(/\s+/g, '');
@@ -3861,83 +3853,90 @@ const XLSX_TEMPLATE_PARTS = {
 
       for (const [filename, data] of Object.entries(XLSX_TEMPLATE_PARTS)) {
         if (filename === 'xl/worksheets/sheet1.xml') {
-          let sheetXml = decoder.decode(b64ToBytes(data));
+          let rowsXml = "";
+          let r = 1;
 
-          // Extract everything before <row r="7" (keeps title, headers, cols, sheetViews)
-          const row7Idx = sheetXml.indexOf('<row r="7"');
-          const sheetDataEndIdx = sheetXml.indexOf('</sheetData>');
-          if (row7Idx !== -1 && sheetDataEndIdx !== -1) {
-            const prefix = sheetXml.slice(0, row7Idx);
-            let suffix = sheetXml.slice(sheetDataEndIdx);
+          // Row 1: Title
+          rowsXml += `<row r="1" spans="1:6" ht="26" customHeight="1">` +
+            `<c r="A1" s="16" t="inlineStr"><is><t>Hermit Sustainability Advisory — Project Status Tracker</t></is></c>` +
+            `<c r="B1" s="16"/><c r="C1" s="16"/><c r="D1" s="16"/><c r="E1" s="16"/><c r="F1" s="16"/>` +
+            `</row>`;
 
-            let rowsXml = "";
-            let r = 7;
+          // Row 2: Blank spacer
+          rowsXml += `<row r="2" spans="1:6" ht="10" customHeight="1"/>`;
 
-            PORTFOLIO_DATA.forEach(p => {
-              const pPct = (Number(p.completion) || 0) / 100;
-              const pStart = dateToExcelSerial(p.startDate);
-              const pEnd = dateToExcelSerial(p.targetDate);
-              const pHealth = p.health || "HEALTHY";
-              const pPriority = p.priority || "Medium";
-              const pName = p.name || p.shortName || p.id;
-              const pLead = p.lead || "";
-              const pHours = Number(p.estHours) || 0;
+          // Row 3: 6-Column Header matching user sheet format
+          rowsXml += `<row r="3" spans="1:6" ht="22" customHeight="1">` +
+            `<c r="A3" s="16" t="inlineStr"><is><t>Project / Item</t></is></c>` +
+            `<c r="B3" s="16" t="inlineStr"><is><t>Sub-Item / Action</t></is></c>` +
+            `<c r="C3" s="16" t="inlineStr"><is><t>Notes / Current Status</t></is></c>` +
+            `<c r="D3" s="16" t="inlineStr"><is><t>Deadline / Follow-Up</t></is></c>` +
+            `<c r="E3" s="16" t="inlineStr"><is><t>Start Date</t></is></c>` +
+            `<c r="F3" s="16" t="inlineStr"><is><t>End Date</t></is></c>` +
+            `</row>`;
 
-              // Project Header Row: A=Status, B=Priority, C=Project Title, D=Description, E=Owner, F=Start, G=End, H=Days, I=Deliverable, J=%Complete, K=FixedCost, L=EstHours
-              rowsXml += `<row r="${r}" spans="1:13" ht="20" customHeight="1">` +
-                `<c r="A${r}" s="14" t="inlineStr"><is><t>${escXml(pHealth)}</t></is></c>` +
-                `<c r="B${r}" s="15" t="inlineStr"><is><t>${escXml(pPriority)}</t></is></c>` +
-                `<c r="C${r}" s="16" t="inlineStr"><is><t>${escXml(pName)}</t></is></c>` +
-                `<c r="D${r}" s="16" t="inlineStr"><is><t>${escXml(p.category || "")}</t></is></c>` +
-                `<c r="E${r}" s="16" t="inlineStr"><is><t>${escXml(pLead)}</t></is></c>` +
-                `<c r="F${r}" s="17" t="inlineStr"><is><t>${escXml(p.startDate || "")}</t></is></c>` +
-                `<c r="G${r}" s="17" t="inlineStr"><is><t>${escXml(p.targetDate || "")}</t></is></c>` +
-                `<c r="H${r}" s="18"/>` +
-                `<c r="I${r}" s="18"/>` +
-                `<c r="J${r}" s="20"><v>${pPct}</v></c>` +
-                `<c r="K${r}" s="21"/>` +
-                `<c r="L${r}" s="22"><v>${pHours}</v></c>` +
-                `<c r="M${r}" s="22"/>` +
+          r = 4;
+
+          PORTFOLIO_DATA.forEach(p => {
+            const pName = p.name || p.shortName || p.id;
+            const pPct = Math.round(Number(p.completion) || 0);
+            const pStatusNote = `${p.health || "HEALTHY"} (${pPct}%)`;
+            const pLeadNote = p.lead ? `Lead: ${p.lead}` : "";
+            const tasks = Array.isArray(p.tasks) ? p.tasks : [];
+
+            if (tasks.length === 0) {
+              rowsXml += `<row r="${r}" spans="1:6" ht="20" customHeight="1">` +
+                `<c r="A${r}" s="16" t="inlineStr"><is><t>${escXml(pName)}</t></is></c>` +
+                `<c r="B${r}" s="25"/>` +
+                `<c r="C${r}" s="16" t="inlineStr"><is><t>${escXml(pStatusNote)}</t></is></c>` +
+                `<c r="D${r}" s="25" t="inlineStr"><is><t>${escXml(pLeadNote)}</t></is></c>` +
+                `<c r="E${r}" s="17" t="inlineStr"><is><t>${escXml(p.startDate || "")}</t></is></c>` +
+                `<c r="F${r}" s="17" t="inlineStr"><is><t>${escXml(p.targetDate || "")}</t></is></c>` +
                 `</row>`;
               r++;
+            } else {
+              tasks.forEach((t, idx) => {
+                const tPct = Math.round(Number(t.pct) || 0);
+                const tStatus = `${t.status || "Not Started"} (${tPct}%)`;
+                const tFollowUp = t.owner ? `Owner: ${t.owner}` : "";
+                const projCol = idx === 0 ? escXml(pName) : "";
+                const projStyle = idx === 0 ? "16" : "25";
 
-              // Task Rows (styled like row 8)
-              if (Array.isArray(p.tasks)) {
-                p.tasks.forEach(t => {
-                  const tPct = (Number(t.pct) || 0) / 100;
-                  const tDue = dateToExcelSerial(t.due);
-                  rowsXml += `<row r="${r}" spans="1:13" ht="18" customHeight="1">` +
-                    `<c r="A${r}" s="23" t="inlineStr"><is><t>${escXml(t.status || "Not Started")}</t></is></c>` +
-                    `<c r="B${r}" s="24"/>` +
-                    `<c r="C${r}" s="25" t="inlineStr"><is><t>${escXml(t.name || "")}</t></is></c>` +
-                    `<c r="D${r}" s="25"/>` +
-                    `<c r="E${r}" s="25" t="inlineStr"><is><t>${escXml(t.owner || "")}</t></is></c>` +
-                    `<c r="F${r}" s="26"/>` +
-                    `<c r="G${r}" s="26" t="inlineStr"><is><t>${escXml(t.due || "")}</t></is></c>` +
-                    `<c r="H${r}" s="27"/>` +
-                    `<c r="I${r}" s="27"/>` +
-                    `<c r="J${r}" s="29"><v>${tPct}</v></c>` +
-                    `<c r="K${r}" s="30"/>` +
-                    `<c r="L${r}" s="31"/>` +
-                    `<c r="M${r}" s="31"/>` +
-                    `</row>`;
-                  r++;
-                });
-              }
+                rowsXml += `<row r="${r}" spans="1:6" ht="19" customHeight="1">` +
+                  `<c r="A${r}" s="${projStyle}" t="inlineStr"><is><t>${projCol}</t></is></c>` +
+                  `<c r="B${r}" s="25" t="inlineStr"><is><t>${escXml(t.name || "")}</t></is></c>` +
+                  `<c r="C${r}" s="25" t="inlineStr"><is><t>${escXml(tStatus)}</t></is></c>` +
+                  `<c r="D${r}" s="25" t="inlineStr"><is><t>${escXml(tFollowUp)}</t></is></c>` +
+                  `<c r="E${r}" s="26" t="inlineStr"><is><t>${escXml(idx === 0 ? (p.startDate || "") : "")}</t></is></c>` +
+                  `<c r="F${r}" s="26" t="inlineStr"><is><t>${escXml(t.due || "")}</t></is></c>` +
+                  `</row>`;
+                r++;
+              });
+            }
 
-              // Blank separator row between projects
-              rowsXml += `<row r="${r}" spans="1:13" ht="10" customHeight="1"/>`;
-              r++;
-            });
+            // Blank separator row between projects
+            rowsXml += `<row r="${r}" spans="1:6" ht="10" customHeight="1"/>`;
+            r++;
+          });
 
-            const lastRow = Math.max(7, r - 1);
-            // Update conditionalFormatting sqref to cover all K7:K{lastRow}
-            suffix = suffix.replace(/sqref="J7:J\d+"/g, `sqref="J7:J${lastRow}"`);
-            // Update dimension ref if present
-            const updatedPrefix = prefix.replace(/<dimension ref="A1:[A-Z]+\d+"\/>/, `<dimension ref="A1:M${lastRow}"/>`);
+          const lastRow = Math.max(4, r - 1);
+          const sheetXml =
+            `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+            `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">` +
+            `<dimension ref="A1:F${lastRow}"/>` +
+            `<sheetViews><sheetView tabSelected="1" workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>` +
+            `<sheetFormatPr defaultRowHeight="19"/>` +
+            `<cols>` +
+              `<col min="1" max="1" width="38" customWidth="1"/>` +
+              `<col min="2" max="2" width="44" customWidth="1"/>` +
+              `<col min="3" max="3" width="28" customWidth="1"/>` +
+              `<col min="4" max="4" width="28" customWidth="1"/>` +
+              `<col min="5" max="5" width="15" customWidth="1"/>` +
+              `<col min="6" max="6" width="15" customWidth="1"/>` +
+            `</cols>` +
+            `<sheetData>${rowsXml}</sheetData>` +
+            `</worksheet>`;
 
-            sheetXml = updatedPrefix + rowsXml + suffix;
-          }
           zipFiles[filename] = encoder.encode(sheetXml);
         } else {
           zipFiles[filename] = b64ToBytes(data);
@@ -3954,7 +3953,6 @@ const XLSX_TEMPLATE_PARTS = {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     }
-
 
     // Pure JS ZIP Builder (for native .xlsx generation)
     function crc32(bytes) {
